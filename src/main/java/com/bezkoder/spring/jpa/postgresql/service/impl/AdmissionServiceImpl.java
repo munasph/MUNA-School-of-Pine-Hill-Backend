@@ -22,6 +22,7 @@ import com.bezkoder.spring.jpa.postgresql.entity.enums.ApplicationStatus;
 import com.bezkoder.spring.jpa.postgresql.exception.BadRequestException;
 import com.bezkoder.spring.jpa.postgresql.exception.ResourceNotFoundException;
 import com.bezkoder.spring.jpa.postgresql.repository.AdmissionApplicationRepository;
+import com.bezkoder.spring.jpa.postgresql.repository.AdmissionDocumentFileRepository;
 import com.bezkoder.spring.jpa.postgresql.repository.AdmissionDocumentRepository;
 import com.bezkoder.spring.jpa.postgresql.repository.SiteSettingsRepository;
 import com.bezkoder.spring.jpa.postgresql.service.AdmissionService;
@@ -35,12 +36,15 @@ public class AdmissionServiceImpl implements AdmissionService {
 	private final SiteSettingsRepository siteSettingsRepository;
 	private final AdmissionDocumentRepository documentRepository;
 	private final FileStorageService fileStorageService;
+	private final AdmissionDocumentFileRepository fileRepository;
 
 	public AdmissionServiceImpl(
 			AdmissionApplicationRepository admissionRepository,
 			SiteSettingsRepository siteSettingsRepository,
 			AdmissionDocumentRepository documentRepository,
-			FileStorageService fileStorageService) {
+			FileStorageService fileStorageService,
+			AdmissionDocumentFileRepository fileRepository) {
+		this.fileRepository = fileRepository;
 		this.admissionRepository = admissionRepository;
 		this.siteSettingsRepository = siteSettingsRepository;
 		this.documentRepository = documentRepository;
@@ -190,6 +194,7 @@ public class AdmissionServiceImpl implements AdmissionService {
 		if (!admissionRepository.existsById(id)) {
 			throw new ResourceNotFoundException("Application not found with id: " + id);
 		}
+		fileRepository.deleteByApplication(id);
 		admissionRepository.deleteById(id);
 	}
 

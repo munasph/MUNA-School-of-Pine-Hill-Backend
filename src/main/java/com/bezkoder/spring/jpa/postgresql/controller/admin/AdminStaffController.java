@@ -46,13 +46,6 @@ public class AdminStaffController {
 		return ResponseEntity.ok(staffService.inviteStaff(request, authentication.getName()));
 	}
 
-	@PatchMapping("/{id}/approve")
-	public ResponseEntity<StaffMemberResponse> approveStaff(
-			Authentication authentication,
-			@PathVariable Long id) {
-		return ResponseEntity.ok(staffService.approveStaff(id, authentication.getName()));
-	}
-
 	@PatchMapping("/{id}/reject")
 	public ResponseEntity<StaffMemberResponse> rejectStaff(
 			Authentication authentication,

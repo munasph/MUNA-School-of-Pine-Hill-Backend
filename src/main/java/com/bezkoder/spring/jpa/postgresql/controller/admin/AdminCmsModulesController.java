@@ -3,6 +3,7 @@ package com.bezkoder.spring.jpa.postgresql.controller.admin;
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -14,8 +15,10 @@ import com.bezkoder.spring.jpa.postgresql.dto.cms.CmsModuleInfo;
 public class AdminCmsModulesController {
 
 	@GetMapping
-	public ResponseEntity<List<CmsModuleInfo>> listModules() {
-		return ResponseEntity.ok(List.of(
+	public ResponseEntity<List<CmsModuleInfo>> listModules(Authentication authentication) {
+		boolean superAdmin = authentication.getAuthorities().stream()
+				.anyMatch(a -> "ROLE_SUPER_ADMIN".equals(a.getAuthority()));
+		List<CmsModuleInfo> modules = List.of(
 				module("admissions", "Admissions", "Application submissions", "/admin/admissions", "/api/admin/admissions", false),
 				module("announcements", "Announcements", "Homepage banner messages", "/admin/announcements", "/api/admin/announcements", false),
 				module("inquiries", "Inquiries", "Contact form inbox", "/admin/inquiries", "/api/admin/contacts", false),
@@ -36,7 +39,10 @@ public class AdminCmsModulesController {
 				module("notifications", "Notifications", "Email alert settings", "/admin/modules/notifications", "/api/admin/notifications", true),
 				module("analytics", "Analytics", "GA measurement ID", "/admin/modules/analytics", "/api/admin/analytics", true),
 				module("audit-logs", "Audit log", "Change history", "/admin/modules/audit-logs", "/api/admin/audit-logs", true)
-		));
+		);
+		return ResponseEntity.ok(modules.stream()
+				.filter(m -> superAdmin || !"users".equals(m.getKey()))
+				.toList());
 	}
 
 	private static CmsModuleInfo module(

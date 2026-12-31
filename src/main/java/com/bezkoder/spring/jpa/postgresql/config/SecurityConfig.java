@@ -64,7 +64,7 @@ public class SecurityConfig {
 								"/api/seo/**",
 								"/api/admission/form-fields")
 								.permitAll()
-						.requestMatchers("/api/admin/staff/**").hasRole("SUPER_ADMIN")
+						.requestMatchers("/api/admin/staff/**", "/api/admin/users/**").hasRole("SUPER_ADMIN")
 						.requestMatchers("/api/admin/**").hasAnyRole("SUPER_ADMIN", "ADMIN", "EDITOR")
 						.anyRequest().permitAll())
 				.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);

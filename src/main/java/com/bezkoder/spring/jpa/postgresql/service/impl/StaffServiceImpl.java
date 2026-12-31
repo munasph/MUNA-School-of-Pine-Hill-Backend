@@ -35,9 +35,7 @@ import com.bezkoder.spring.jpa.postgresql.service.StaffService;
 @Transactional(readOnly = true)
 public class StaffServiceImpl implements StaffService {
 
-	private static final String PLACEHOLDER_PASSWORD = "{invite-pending}";
-
-	private final AdminUserRepository adminUserRepository;
+		private final AdminUserRepository adminUserRepository;
 	private final PasswordResetTokenRepository passwordResetTokenRepository;
 	private final PasswordEncoder passwordEncoder;
 	private final EmailService emailService;
@@ -101,7 +99,7 @@ public class StaffServiceImpl implements StaffService {
 		user.setApprovalStatus(AdminApprovalStatus.PENDING);
 		user.setAccountStatus(AdminAccountStatus.ACTIVE);
 		user.setInvitedBy(inviter.getId());
-		user.setPasswordHash(passwordEncoder.encode(PLACEHOLDER_PASSWORD));
+		user.setPasswordHash(passwordEncoder.encode(SecureTokens.generateRawToken()));
 		user.setInviteTokenHash(SecureTokens.hashToken(rawToken));
 		user.setInviteExpiresAt(Instant.now().plus(48, ChronoUnit.HOURS));
 		AdminUser saved = adminUserRepository.save(user);
@@ -109,33 +107,6 @@ public class StaffServiceImpl implements StaffService {
 		emailService.sendStaffInvite(email, frontendUrl + "/set-password?token=" + rawToken);
 		authAuditService.log("STAFF_INVITED", "admin_user", saved.getId().toString(), actorEmail,
 				"Invited " + email + " as " + request.getRole());
-
-		return toResponse(saved);
-	}
-
-	@Override
-	@Transactional
-	public StaffMemberResponse approveStaff(Long id, String actorEmail) {
-		assertSuperAdminActor(actorEmail);
-		AdminUser user = findUserOrThrow(id);
-		if (user.getApprovalStatus() != AdminApprovalStatus.PENDING) {
-			throw new BadRequestException("Only pending staff requests can be approved.");
-		}
-		if (user.getRole() == AdminUserRole.SUPER_ADMIN) {
-			throw new BadRequestException("Cannot approve super admin accounts through this flow.");
-		}
-
-		AdminUser approver = findByEmailOrThrow(actorEmail);
-		user.setApprovalStatus(AdminApprovalStatus.APPROVED);
-		user.setApprovedBy(approver.getId());
-		user.setApprovedAt(Instant.now());
-		user.setInviteTokenHash(null);
-		user.setInviteExpiresAt(null);
-		AdminUser saved = adminUserRepository.save(user);
-
-		emailService.sendStaffApproved(saved.getEmail(), saved.getDisplayName());
-		authAuditService.log("STAFF_APPROVED", "admin_user", saved.getId().toString(), actorEmail,
-				"Approved " + saved.getEmail());
 
 		return toResponse(saved);
 	}
@@ -228,6 +199,10 @@ public class StaffServiceImpl implements StaffService {
 		}
 
 		AdminUser user = findUserOrThrow(token.getUserId());
+		if (user.getApprovalStatus() != AdminApprovalStatus.APPROVED || !user.isActive()
+				|| user.getAccountStatus() == AdminAccountStatus.DISABLED) {
+			throw new BadRequestException("Invalid or expired reset link.");
+		}
 		user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
 		user.setFailedLoginAttempts(0);
 		user.setLockoutUntil(null);

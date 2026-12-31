@@ -8,10 +8,8 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
-import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -19,7 +17,7 @@ import com.bezkoder.spring.jpa.postgresql.exception.BadRequestException;
 import com.bezkoder.spring.jpa.postgresql.exception.ResourceNotFoundException;
 import com.bezkoder.spring.jpa.postgresql.service.FileStorageService;
 
-@Service
+/** Read/delete access to documents saved on disk before database storage. */
 public class LocalFileStorageService implements FileStorageService {
 
 	private static final Set<String> ALLOWED_EXTENSIONS = Set.of(
@@ -27,7 +25,7 @@ public class LocalFileStorageService implements FileStorageService {
 
 	private final Path uploadRoot;
 
-	public LocalFileStorageService(@Value("${app.upload.dir:./uploads}") String uploadDir) {
+	public LocalFileStorageService(String uploadDir) {
 		this.uploadRoot = Paths.get(uploadDir).toAbsolutePath().normalize();
 	}
 

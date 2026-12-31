@@ -172,11 +172,15 @@ public class CmsSupportServiceImpl implements CmsSupportService {
 	@Transactional
 	public AdmissionDocumentResponse createDocument(Long applicationId, AdmissionDocumentRequest request) {
 		ensureApplicationExists(applicationId);
+		String fileUrl = request.getFileUrl().trim();
+		if (!fileUrl.startsWith("https://") && !fileUrl.startsWith("http://")) {
+			throw new BadRequestException("Document link must start with http:// or https://.");
+		}
 		AdmissionDocument entity = new AdmissionDocument();
 		entity.setApplicationId(applicationId);
 		entity.setDocType(request.getDocType());
 		entity.setFileName(request.getFileName());
-		entity.setFileUrl(request.getFileUrl());
+		entity.setFileUrl(fileUrl);
 		return toDocumentResponse(documentRepository.save(entity));
 	}
 

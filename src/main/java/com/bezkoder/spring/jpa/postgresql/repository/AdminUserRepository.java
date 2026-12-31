@@ -4,10 +4,15 @@ import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import com.bezkoder.spring.jpa.postgresql.entity.AdminUser;
 import com.bezkoder.spring.jpa.postgresql.entity.enums.AdminApprovalStatus;
 import com.bezkoder.spring.jpa.postgresql.entity.enums.AdminUserRole;
+
+import jakarta.persistence.LockModeType;
 
 public interface AdminUserRepository extends JpaRepository<AdminUser, Long> {
 
@@ -17,7 +22,10 @@ public interface AdminUserRepository extends JpaRepository<AdminUser, Long> {
 
 	Optional<AdminUser> findByUsernameIgnoreCase(String username);
 
-	Optional<AdminUser> findByUsernameIgnoreCaseOrEmailIgnoreCase(String username, String email);
+	/** Row lock so parallel failed logins cannot overwrite each other's attempt count. */
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("select u from AdminUser u where lower(u.username) = :identifier or lower(u.email) = :identifier")
+	Optional<AdminUser> findForLogin(@Param("identifier") String identifier);
 
 	List<AdminUser> findAllByApprovalStatusOrderByCreatedAtDesc(AdminApprovalStatus approvalStatus);
 

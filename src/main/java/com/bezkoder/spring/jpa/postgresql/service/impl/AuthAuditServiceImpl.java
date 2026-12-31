@@ -22,9 +22,13 @@ public class AuthAuditServiceImpl implements AuthAuditService {
 		AuditLog entry = new AuditLog();
 		entry.setAction(action);
 		entry.setEntityType(entityType);
-		entry.setEntityId(entityId);
-		entry.setActorEmail(actorEmail);
+		entry.setEntityId(truncate(entityId, 100));
+		entry.setActorEmail(truncate(actorEmail, 200));
 		entry.setDetails(details);
 		auditLogRepository.save(entry);
+	}
+
+	private static String truncate(String value, int max) {
+		return value != null && value.length() > max ? value.substring(0, max) : value;
 	}
 }

@@ -16,12 +16,19 @@ import io.jsonwebtoken.security.Keys;
 @Service
 public class JwtService {
 
+	static final String DEV_SECRET = "dev-only-change-me-use-32-char-secret-key!!";
+
 	private final SecretKey signingKey;
 	private final long expirationMs;
 
 	public JwtService(
 			@Value("${app.jwt.secret}") String secret,
-			@Value("${app.jwt.expiration-ms:86400000}") long expirationMs) {
+			@Value("${app.jwt.expiration-ms:86400000}") long expirationMs,
+			@Value("${RENDER:false}") boolean onRender) {
+		if (onRender && DEV_SECRET.equals(secret)) {
+			throw new IllegalStateException(
+					"APP_JWT_SECRET must be set to a private random value (32+ characters) on Render.");
+		}
 		this.signingKey = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
 		this.expirationMs = expirationMs;
 	}

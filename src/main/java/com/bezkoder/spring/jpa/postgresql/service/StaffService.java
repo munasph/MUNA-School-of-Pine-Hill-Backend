@@ -16,8 +16,6 @@ public interface StaffService {
 
 	StaffMemberResponse inviteStaff(StaffInviteRequest request, String actorEmail);
 
-	StaffMemberResponse approveStaff(Long id, String actorEmail);
-
 	StaffMemberResponse rejectStaff(Long id, String actorEmail);
 
 	void setPasswordFromInvite(SetPasswordRequest request);

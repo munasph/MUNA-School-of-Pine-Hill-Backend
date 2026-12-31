@@ -45,24 +45,30 @@ public class AuthServiceImpl implements AuthService {
 	}
 
 	@Override
-	@Transactional
+	// Failed attempts and their audit entries must survive the rejection.
+	@Transactional(noRollbackFor = UnauthorizedException.class)
 	public AuthResponse login(LoginRequest request) {
 		String identifier = request.getUsername().trim().toLowerCase();
+		AdminUser admin = adminUserRepository.findForLogin(identifier).orElse(null);
+		// Username and email for the same account share one limit.
+		String limitKey = admin != null ? admin.getEmail().toLowerCase() : identifier;
 		try {
-			loginRateLimiter.assertAllowed(identifier);
+			loginRateLimiter.assertAllowed(limitKey);
 		} catch (IllegalStateException ex) {
 			throw new UnauthorizedException(ex.getMessage());
 		}
 
-		AdminUser admin = adminUserRepository
-				.findByUsernameIgnoreCaseOrEmailIgnoreCase(identifier, identifier)
-				.orElseThrow(() -> {
-					authAuditService.log("LOGIN_FAILED", "admin_user", identifier, identifier, "Unknown username");
-					return new UnauthorizedException("Invalid username or password.");
-				});
+		if (admin == null) {
+			authAuditService.log("LOGIN_FAILED", "admin_user", identifier, identifier, "Unknown username");
+			throw new UnauthorizedException("Invalid username or password.");
+		}
 
-		if (admin.getLockoutUntil() != null && admin.getLockoutUntil().isAfter(Instant.now())) {
-			throw new UnauthorizedException("Account temporarily locked. Try again later.");
+		if (admin.getLockoutUntil() != null) {
+			if (admin.getLockoutUntil().isAfter(Instant.now())) {
+				throw new UnauthorizedException("Account temporarily locked. Try again later.");
+			}
+			admin.setLockoutUntil(null);
+			admin.setFailedLoginAttempts(0);
 		}
 
 		if (!admin.isActive() || admin.getAccountStatus() == AdminAccountStatus.DISABLED) {
@@ -87,7 +93,7 @@ public class AuthServiceImpl implements AuthService {
 		admin.setLockoutUntil(null);
 		admin.setLastLoginAt(Instant.now());
 		adminUserRepository.save(admin);
-		loginRateLimiter.reset(identifier);
+		loginRateLimiter.reset(limitKey);
 
 		List<String> roles = List.of(admin.getRole().name());
 		AuthResponse response = new AuthResponse(true, "Login successful.");

@@ -11,10 +11,14 @@ public class LoginRateLimiter {
 
 	private static final int MAX_ATTEMPTS = 10;
 	private static final long WINDOW_SECONDS = 900;
+	private static final int CLEANUP_THRESHOLD = 10_000;
 
 	private final Map<String, AttemptWindow> attempts = new ConcurrentHashMap<>();
 
 	public void assertAllowed(String key) {
+		if (attempts.size() > CLEANUP_THRESHOLD) {
+			attempts.values().removeIf(AttemptWindow::isExpired);
+		}
 		AttemptWindow window = attempts.computeIfAbsent(key, ignored -> new AttemptWindow());
 		synchronized (window) {
 			window.refreshIfExpired();
@@ -33,8 +37,12 @@ public class LoginRateLimiter {
 		private int count;
 		private Instant windowStart = Instant.now();
 
+		private synchronized boolean isExpired() {
+			return Instant.now().isAfter(windowStart.plusSeconds(WINDOW_SECONDS));
+		}
+
 		private void refreshIfExpired() {
-			if (Instant.now().isAfter(windowStart.plusSeconds(WINDOW_SECONDS))) {
+			if (isExpired()) {
 				count = 0;
 				windowStart = Instant.now();
 			}
